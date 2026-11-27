@@ -24,7 +24,7 @@
             <input
                 type="text"
                 id="todo-input"
-                placeholder="Write your task..."
+                placeholder="..."
                 maxlength="80"
             />
 
@@ -39,7 +39,7 @@
             </button>
         </div>
 
-        <p class="hint">Select task you're working on to start a focus session. </p>
+        <p class="hint">Select a task to start a focus session. </p>
 
         <!-- Tasks will appear here -->
         <div id="todo-list" role="radiogroup" aria-label=TODO"></div>
@@ -62,7 +62,7 @@
         <button id="skip" class="primary" hidden>Skip break</button>
         <button id="stop" class="secondary" hidden>Stop</button>
       </div>
-      <p id="start-hint" class="hint" hidden>Select a task to start.</p>
+      <p id="start-hint" class="hint" hidden>.</p>
     </main>
 
     <script src="popup.js"></script>

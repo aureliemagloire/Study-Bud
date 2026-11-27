@@ -11,7 +11,7 @@
     "default_icon": "catpic.png"
   },
   "permissions": [
-    "alarms", "storage", "notifications", "declarativeNetRequest"
+    "alarms", "storage", "notifications", "declarativeNetRequest", "idle"
   ],
   "web_accessible_resources": [{
 

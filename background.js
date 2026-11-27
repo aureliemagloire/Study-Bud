@@ -4,7 +4,9 @@
 // shut down at any time and loses all in-memory variables.
 
 const ALARM_NAME = 'pomodoro';
-const POINTS_PER_FOCUS = 10;
+const IDLE_ALARM = 'idle-check';
+const POINTS_PER_FOCUS = 10; // when a focus sesh is completed
+const POINTS_PER_TASK = 10; // for marking task as done
 
 // Sites blocked
 const BLOCKED_SITES = [
@@ -13,8 +15,14 @@ const BLOCKED_SITES = [
 ];
 const RULE_ID = 1;
 
-// Minutes. For quick testing set focus to 0.5 (packaged extension alarms have a 30-second minimum).
-const DURATIONS = { focus: 0.5, break: 5 };
+// Minutes. For quick testing set focus to 2 for idle detection 
+// packaged extension alarms have a 30-second minimum
+const DURATIONS = { focus: 2, break: 5 };
+
+// Idle Detection. For quick testing set idle threshold as 15 
+// Without keyboard or mouse input for 5 minutes (300), avatar will popup
+const IDLE_THRESHOLD_SECONDS = 15;
+const IDLE_CHECK_MINUTES = 0.5; // how often we check while focusing
 
 chrome.runtime.onInstalled.addListener(async () => {
   const { brainPoints } = await chrome.storage.local.get('brainPoints');
@@ -26,6 +34,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
+// Site Blocker.
 // blocks every site in BLOCKED_SITES. 
 async function setBlocking(enabled){
   const addRules = enabled
@@ -45,22 +54,39 @@ async function setBlocking(enabled){
   });
 }
 
+// Timer.
 // starts timer
 async function startTimer(mode) {
-  await setBlocking(mode=='focus'); // blocker on when focus mode starts
+  await setBlocking(mode=='focus'); // blocker on when focus mode starts, turns off for break
   const durationMs = DURATIONS[mode] * 60 * 1000;
   const endTime = Date.now() + durationMs;
   await chrome.alarms.create(ALARM_NAME, { when: endTime });
-  await chrome.storage.local.set({ timer: { mode, endTime, durationMs } });
-}
+
+// Idle checks (only during a focus session)
+  if (mode === 'focus') {
+    await chrome.alarms.create(IDLE_ALARM, { periodInMinutes: IDLE_CHECK_MINUTES });
+  } else {
+    await chrome.alarms.clear(IDLE_ALARM);
+  }
+
+  await chrome.storage.local.set({
+    timer: { mode, endTime, durationMs },
+    idleReminded: false
+    });
+  }
 
 async function stopTimer() {
   await setBlocking(false);
   await chrome.alarms.clear(ALARM_NAME);
+  await chrome.alarms.clear(IDLE_ALARM);
   await chrome.storage.local.set({
-    timer: { mode: 'idle', endTime: null, durationMs: 0 }
+    timer: { mode: 'idle', endTime: null, durationMs: 0 },
+    idleReminded: false
   });
 }
+
+// idle detection
+
 
 function notify(title, message) {
   chrome.notifications.create({
@@ -71,7 +97,13 @@ function notify(title, message) {
   });
 }
 
+
+// Alarms.
 chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name == IDLE_ALARM){ 
+    await checkIdle();
+    return;
+  }
   if (alarm.name !== ALARM_NAME) return;
 
   const { timer } = await chrome.storage.local.get('timer');
