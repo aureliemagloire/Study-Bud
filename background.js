@@ -97,10 +97,101 @@ function notify(title, message) {
   });
 }
 
+// Idle detection.
+
+//  offscreen will play audio
+async function playReminderSound() {
+  try {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+    if (contexts.length === 0) {
+      await chrome.offscreen.createDocument({
+        url: 'offscreen.html',
+        reasons: ['AUDIO_PLAYBACK'],
+        justification: 'Play a reminder sound when the student goes idle during a focus session'
+      });
+    }
+    await chrome.runtime.sendMessage({
+      target: 'offscreen',
+      type: 'PLAY_SOUND',
+      src: 'sounds/reminder.wav'
+    });
+  } catch (error) {
+    console.error('Could not play reminder sound:', error);
+  }
+}
+
+// The avatar pops up as a small window (idle.html)
+async function showIdleReminder() {
+  const { idleWindowId } = await chrome.storage.local.get('idleWindowId');
+  if (idleWindowId) {
+    try {
+      await chrome.windows.get(idleWindowId);
+      return; // a reminder is already on screen
+    } catch {
+      // that window was closed, so open a new one
+    }
+  }
+
+  const win = await chrome.windows.create({
+    url: 'idle.html',
+    type: 'popup',
+    width: 340,
+    height: 460,
+    focused: true
+  });
+  await chrome.storage.local.set({ idleWindowId: win.id });
+  await playReminderSound();
+}
+
+// Runs every IDLE_CHECK_MINUTES during focus once per idle stretch.
+async function checkIdle() {
+  const { timer, idleReminded = false } =
+    await chrome.storage.local.get(['timer', 'idleReminded']);
+
+  if (timer?.mode !== 'focus') {
+    await chrome.alarms.clear(IDLE_ALARM);
+    return;
+  }
+
+  const state = await chrome.idle.queryState(IDLE_THRESHOLD_SECONDS);
+
+  if (state === 'active') {
+    // Back at the keyboard: new reminder next time user is idle
+    if (idleReminded) await chrome.storage.local.set({ idleReminded: false });
+    return;
+  }
+
+  if (state === 'idle' && !idleReminded) {
+    await chrome.storage.local.set({ idleReminded: true });
+    await showIdleReminder();
+  }
+}
+
+// Tasks.
+// focus session can only start when a task that isn't done is selected.
+async function getCurrentTask() {
+  const { tasks = [], currentTaskId = null } =
+    await chrome.storage.local.get(['tasks', 'currentTaskId']);
+  return tasks.find((t) => t.id === currentTaskId && !t.done) ?? null;
+}
+
+async function completeTask(taskId) {
+  const { tasks = [], currentTaskId = null, brainPoints = 0 } =
+    await chrome.storage.local.get(['tasks', 'currentTaskId', 'brainPoints']);
+  const task = tasks.find((t) => t.id === taskId);
+  if (!task || task.done) return; // never award points twice
+
+  task.done = true;
+  await chrome.storage.local.set({
+    tasks,
+    brainPoints: brainPoints + POINTS_PER_TASK,
+    currentTaskId: currentTaskId === taskId ? null : currentTaskId
+  });
+}
 
 // Alarms.
 chrome.alarms.onAlarm.addListener(async (alarm) => {
-  if (alarm.name == IDLE_ALARM){ 
+  if (alarm.name === IDLE_ALARM) {
     await checkIdle();
     return;
   }
@@ -112,32 +203,54 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     const { brainPoints = 0 } = await chrome.storage.local.get('brainPoints');
     await chrome.storage.local.set({ brainPoints: brainPoints + POINTS_PER_FOCUS });
     notify('Focus session complete!', `+${POINTS_PER_FOCUS} brain points. Time for a break.`);
-    await startTimer('break'); // startTimer turns site blocker off
+    await startTimer('break'); // startTimer turns the site blocker and idle checks off
   } else if (timer?.mode === 'break') {
-    notify('Break is over', 'Ready for another focus session?');
-    await stopTimer();
+    // Break is over: next focus session, same task.
+    const task = await getCurrentTask();
+    if (task) {
+      notify('Break is over', `Back to it: ${task.text}`);
+      await startTimer('focus');
+    } else {
+      // Task was finished/deleted during the break, user to picks next task
+      notify('Break is over', 'Pick your next task to keep going.');
+      await stopTimer();
+    }
   }
 });
 
-// Commands from the popup
+// Commands.
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
-    if (message.type === 'START_FOCUS') await startTimer('focus');
-    if (message.type === 'START_BREAK') await startTimer('break');
-    if (message.type === 'SKIP_BREAK'){ const {timer} = await chrome.storage.local.get('timer');
-  if (timer?.mode === 'break') await startTimer('focus');
-}
+    if (message.type === 'START_FOCUS') {
+      if (!(await getCurrentTask())) {
+        sendResponse({ ok: false, error: 'no-task' });
+        return;
+      }
+      await startTimer('focus');
+    }
+    if (message.type === 'SKIP_BREAK') {
+      const { timer } = await chrome.storage.local.get('timer');
+      if (timer?.mode === 'break') {
+        // Next focus session needs a task; no task, break ends.
+        if (await getCurrentTask()) await startTimer('focus');
+        else await stopTimer();
+      }
+    }
+    if (message.type === 'COMPLETE_TASK') await completeTask(message.taskId);
     if (message.type === 'STOP') await stopTimer();
     sendResponse({ ok: true });
   })();
-  return true; // keep the channel open for the async response
+  return true;
 });
 
-// blocker matches saved timer if browser restarts
+// browser restarts, blocker and idle checks match
+// the saved timer.
 chrome.runtime.onStartup.addListener(async () => {
   const { timer } = await chrome.storage.local.get('timer');
   if (timer?.mode === 'focus' && timer.endTime > Date.now()) {
     await setBlocking(true);
+    await chrome.alarms.create(IDLE_ALARM, { periodInMinutes: IDLE_CHECK_MINUTES });
   } else {
     await setBlocking(false);
   }

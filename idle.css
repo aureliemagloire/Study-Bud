@@ -1,0 +1,92 @@
+/* Idle reminder window*/
+:root {
+  --radius: 1rem;
+  --background: oklch(0.985 0.012 90);
+  --foreground: oklch(0.28 0.05 290);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.58 0.15 300);
+  --primary-foreground: oklch(0.99 0 0);
+  --muted-foreground: oklch(0.5 0.04 290);
+  --ring: oklch(0.55 0.18 300);
+  --sunny: oklch(0.95 0.08 95);
+  --lavender: oklch(0.88 0.06 300);
+  --notepad-foreground: oklch(0.32 0.06 70);
+  --backdrop: oklch(0.93 0.04 280);
+  --shadow-popup: 0 30px 60px -20px oklch(0.45 0.12 300 / 0.4);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--backdrop);
+  color: var(--foreground);
+  font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  text-align: center;
+}
+
+main {
+  width: 100%;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-popup);
+  animation: slidein 0.3s ease both;
+}
+
+.avatar {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lavender);
+  border: 6px solid var(--lavender);
+  animation: wiggle 0.6s ease 0.3s;
+}
+h1 { margin: 6px 0 0; font-size: 22px; font-weight: 800; }
+p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--muted-foreground); }
+.task {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--sunny);
+  color: var(--notepad-foreground);
+  overflow-wrap: anywhere;
+}
+[hidden] { display: none !important; }
+
+button {
+  margin-top: 8px;
+  padding: 11px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.08); }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 0.75rem; }
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-4deg) scale(1.04); }
+  75% { transform: rotate(4deg) scale(1.04); }
+}
+@keyframes slidein {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}

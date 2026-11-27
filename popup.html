@@ -4,8 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Study Bud</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="popup.css" />
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   </head>
   <body>
     <!-- Header: avatar and brain points -->
@@ -16,28 +18,16 @@
 
     <!--Todo list: add task, select the one being worked on -->
     <div class="container">
-        <div class="header">
-            <h1 style="text-align: center; margin: 0;">To-Do</h1>
-        </div>
+      <div class="header">
+        <h1>To-Do</h1>
+      </div>
 
-        <div class="input-container">
-            <input
-                type="text"
-                id="todo-input"
-                placeholder="..."
-                maxlength="80"
-            />
-
-            <button id="add-btn" type="button" class="icon-btn" aria-label="Add task">
-                <img
-                    src="icons/add.png"
-                    alt="Add"
-                    class="icon-btn"
-                    width="20"
-                    height="20"
-                />
-            </button>
-        </div>
+      <div class="input-container">
+        <input type="text" id="todo-input" placeholder="Write your task..." maxlength="80" />
+        <button id="add-btn" type="button" class="icon-btn" aria-label="Add task">
+          <img src="icons/add.png" alt="Add" class="icon" width="20" height="20" />
+        </button>
+      </div>
 
         <p class="hint">Select a task to start a focus session. </p>
 
