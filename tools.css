@@ -1,0 +1,163 @@
+/* Styles for the Tool panels.*/
+
+.tools { margin-top: 12px; }
+.tools__title { margin: 0 0 8px 4px; font-size: 16px; font-weight: 800; }
+.tools__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-soft);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tool:hover { background: var(--secondary); }
+.tool__icon { font-size: 24px; line-height: 1; }
+
+/* Tool panel */
+#tool-panel { animation: slidein 0.3s ease both; }
+.panel__bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.panel__back {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.panel__back:hover { background: var(--lavender); }
+.panel__title { margin: 0; font-size: 20px; font-weight: 800; }
+
+.panel__body {
+  min-height: 300px;
+  padding: 14px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Calculator */
+.calc-display {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  background: var(--secondary);
+  border-radius: 12px;
+  text-align: right;
+}
+.calc-expr { min-height: 18px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.calc-value {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.calc-key {
+  padding: 14px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--notepad);
+  color: var(--notepad-foreground);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.calc-key:hover { filter: brightness(0.96); }
+.calc-key:active { transform: scale(0.96); }
+.calc-key--fn { background: var(--secondary); color: var(--secondary-foreground); }
+.calc-key--op { background: var(--lavender); color: var(--secondary-foreground); }
+.calc-key--eq { background: var(--primary); color: var(--primary-foreground); }
+
+/* Dictionary and Thesaurus */
+.segmented { display: flex; gap: 4px; padding: 4px; background: var(--secondary); border-radius: 999px; }
+.segmented button {
+  flex: 1;
+  padding: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--secondary-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.segmented button[aria-selected="true"] { background: var(--card); box-shadow: var(--shadow-soft); }
+
+.word-form { display: flex; gap: 6px; margin-top: 10px; }
+.word-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 2px solid var(--secondary);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 600;
+}
+.word-form input:focus { border-color: var(--primary); outline-offset: 2px; }
+.word-go {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.word-results { margin-top: 8px; max-height: 260px; overflow-y: auto; }
+.result-message { margin: 12px 0; font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
+.result-head { display: flex; align-items: baseline; gap: 10px; }
+.result-word { margin: 6px 0 2px; font-size: 22px; font-weight: 800; }
+.result-phonetic { font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
+.result-pos {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.result-defs { margin: 0; padding-left: 20px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.result-defs li { margin-bottom: 6px; }
+.result-example { display: block; margin-top: 2px; font-weight: 400; color: var(--muted-foreground); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sunny);
+  color: var(--notepad-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.chip:hover { background: var(--lavender); }
+
+/* Sticky notes */
+.note-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.note-actions button {
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}

@@ -8,53 +8,120 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="tools.css" />
   </head>
   <body>
-    <!-- Header: avatar and brain points -->
-    <header> 
-      <img src="catpic.png" alt="study buddy" class="avatar" />
-      <div class="points"><span id="points">0</span> brain points
-    </header>
+    <!-- Home -->
+     <div id="home">
+      <!-- Header: avatar and brain points -->
+      <header> 
+        <img src="catpic.png" alt="study buddy" class="avatar" />
+        <div class="points"><span id="points">0</span> brain points
+      </header>
 
-    <!--Todo list: add task, select the one being worked on -->
-    <div class="container">
-      <div class="header">
-        <h1>To-Do</h1>
+      <!--Todo list: add task, select the one being worked on -->
+      <div class="container">
+        <div class="header">
+          <h1>To-Do</h1>
+        </div>
+
+        <div class="input-container">
+          <input type="text" id="todo-input" placeholder="Write your task..." maxlength="80" />
+          <button id="add-btn" type="button" class="icon-btn" aria-label="Add task">
+            <img src="icons/add.png" alt="Add" class="icon" width="20" height="20" />
+          </button>
+        </div>
+
+          <p class="hint">Select a task to start a focus session. </p>
+
+          <!-- Tasks will appear here -->
+          <div id="todo-list" role="radiogroup" aria-label=TODO"></div>
+
       </div>
 
-      <div class="input-container">
-        <input type="text" id="todo-input" placeholder="Write your task..." maxlength="80" />
-        <button id="add-btn" type="button" class="icon-btn" aria-label="Add task">
-          <img src="icons/add.png" alt="Add" class="icon" width="20" height="20" />
-        </button>
-      </div>
+      <!-- focus timer -->
+      <main>
+        <p class="current-task">
+          <span class="current-task__label">Working on</span>
+          <span id="current-task-name" class="current-task__name">No task selected</span>
+        </p>
+        
+        <p id="mode-label" class="mode">Ready</p>
+        <div id="time" class="time">25:00</div>
+        <div class="bar"><div id="bar-fill" class="bar__fill"></div></div>
 
-        <p class="hint">Select a task to start a focus session. </p>
+        <div class="buttons">
+          <button id="start" class="primary">Start focus session</button>
+          <button id="skip" class="primary" hidden>Skip break</button>
+          <button id="stop" class="secondary" hidden>Stop</button>
+        </div>
+        <p id="start-hint" class="hint" hidden>.</p>
+      </main>
 
-        <!-- Tasks will appear here -->
-        <div id="todo-list" role="radiogroup" aria-label=TODO"></div>
-
+      <!-- Tools -->
+      <section class="tools" aria-labelledby="tools-title">
+        <h2 id="tools-title" class="tools__title">Tools</h2>
+        <div class="tools__grid">
+          <button type="button" class="tool" data-tool="calculator">
+            <span class="tool__icon" aria-hidden="true">🧮</span><span>Calculator</span>
+          </button>
+          <button type="button" class="tool" data-tool="dictionary">
+            <span class="tool__icon" aria-hidden="true">📖</span><span>Dictionary</span>
+          </button>
+          <button type="button" class="tool" data-tool="thesaurus">
+            <span class="tool__icon" aria-hidden="true">🔤</span><span>Thesaurus</span>
+          </button>
+          <button type="button" class="tool" data-tool="notes">
+            <span class="tool__icon" aria-hidden="true">📝</span><span>Sticky notes</span>
+          </button>
+        </div>
+      </section>
     </div>
 
-    <!-- focus timer -->
-    <main>
-      <p class="current-task">
-        <span class="current-task__label">Working on</span>
-        <span id="current-task-name" class="current-task__name">No task selected</span>
-      </p>
-      
-      <p id="mode-label" class="mode">Ready</p>
-      <div id="time" class="time">25:00</div>
-      <div class="bar"><div id="bar-fill" class="bar__fill"></div></div>
-
-      <div class="buttons">
-        <button id="start" class="primary">Start focus session</button>
-        <button id="skip" class="primary" hidden>Skip break</button>
-        <button id="stop" class="secondary" hidden>Stop</button>
+    <!-- tool view-->
+    <section id="tool-panel" hidden>
+      <div class="panel__bar">
+        <button id="panel-back" type="button" class="panel__back" aria-label="Back to Study Bud">← Back</button>
+        <h2 id="panel-title" class="panel__title"></h2>
       </div>
-      <p id="start-hint" class="hint" hidden>.</p>
-    </main>
 
+      <!-- Calculator -->
+      <div id="panel-calculator" class="panel__body" hidden>
+        <div class="calc-display" aria-live="polite">
+          <div id="calc-expr" class="calc-expr">&nbsp;</div>
+          <div id="calc-value" class="calc-value">0</div>
+        </div>
+        <div id="calc-keys" class="calc-keys"></div>
+      </div>
+
+      <!-- Dictionary and thesaurus -->
+      <div id="panel-words" class="panel__body" hidden>
+        <div class="segmented" role="tablist" aria-label="Word tool">
+          <button id="mode-dictionary" type="button" role="tab" aria-selected="true">Dictionary</button>
+          <button id="mode-thesaurus" type="button" role="tab" aria-selected="false">Thesaurus</button>
+        </div>
+        <form id="word-form" class="word-form">
+          <input id="word-input" type="text" maxlength="40" autocomplete="off"
+                 placeholder="Type a word…" aria-label="Word to look up" />
+          <button type="submit" class="word-go">Look up</button>
+        </form>
+        <p class="hint">Highlight a word on any page, then open this tool.</p>
+        <div id="word-results" class="word-results" aria-live="polite"></div>
+      </div>
+
+      <!-- Sticky notes -->
+      <div id="panel-notes" class="panel__body" hidden>
+        <p class="hint">Notes float over any website, so you can keep key ideas in view without switching tabs.</p>
+        <div class="note-actions">
+          <button id="note-add" type="button" class="primary">＋ New sticky note</button>
+          <button id="note-clear" type="button" class="secondary">Delete all notes</button>
+        </div>
+        <p id="note-status" class="hint" aria-live="polite"></p>
+      </div>
+    </section>
+    
     <script src="popup.js"></script>
+    <script src="calculator.js"></script>
+    <script src="tools.js"></script>
   </body>
 </html>
