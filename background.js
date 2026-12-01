@@ -3,10 +3,12 @@
 // State lives in chrome.storage.local because the service worker can be
 // shut down at any time and loses all in-memory variables.
 
+importScripts('buddy-config.js');
+
 const ALARM_NAME = 'pomodoro';
 const IDLE_ALARM = 'idle-check';
 const POINTS_PER_FOCUS = 10; // when a focus sesh is completed
-const POINTS_PER_TASK = 10; // for marking task as done
+const POINTS_PER_TASK = 20; // for marking task as done
 
 // Sites blocked
 const BLOCKED_SITES = [
@@ -16,7 +18,7 @@ const BLOCKED_SITES = [
 const RULE_ID = 1;
 
 // Minutes. For quick testing set focus to 2 for idle detection 
-// packaged extension alarms have a 30-second minimum
+// packaged extension alarms have a 30s mininum
 const DURATIONS = { focus: 2, break: 5 };
 
 // Idle Detection. For quick testing set idle threshold as 15 
@@ -24,7 +26,12 @@ const DURATIONS = { focus: 2, break: 5 };
 const IDLE_THRESHOLD_SECONDS = 15;
 const IDLE_CHECK_MINUTES = 0.5; // how often we check while focusing
 
+// new 
+const saveDurations = () => chrome.storage.local.set({ durations: DURATIONS });
+chrome.runtime.onStartup.addListener(saveDurations);
+
 chrome.runtime.onInstalled.addListener(async () => {
+  await saveDurations();
   const { brainPoints } = await chrome.storage.local.get('brainPoints');
   if (brainPoints === undefined) {
     await chrome.storage.local.set({
@@ -56,6 +63,7 @@ async function setBlocking(enabled){
 
 // Timer.
 // starts timer
+
 async function startTimer(mode) {
   await setBlocking(mode=='focus'); // blocker on when focus mode starts, turns off for break
   const durationMs = DURATIONS[mode] * 60 * 1000;
@@ -85,20 +93,20 @@ async function stopTimer() {
   });
 }
 
-// idle detection
-
-
-function notify(title, message) {
-  chrome.notifications.create({
-    type: 'basic',
-    iconUrl: 'catpic.png',
-    title,
-    message
-  });
+// new: notif pic is buddy icon
+async function notify(title, message) {
+  const { buddy } = await chrome.storage.local.get('buddy');
+  const b = BUDDY_CONFIG.buddies.find((x) => x.id === buddy) ?? BUDDY_CONFIG.buddies[0];
+  chrome.notifications.create({ type: 'basic', iconUrl: b.icon, title, message });
 }
 
-// Idle detection.
+// buddy events 
+async function setPetEvent(kind, say, ms) {
+  await chrome.storage.local.set({ petEvent: { kind, say, until: Date.now() + ms, at: Date.now() } });
+}
 
+
+// Idle detection.
 //  offscreen will play audio
 async function playReminderSound() {
   try {
@@ -140,6 +148,7 @@ async function showIdleReminder() {
     focused: true
   });
   await chrome.storage.local.set({ idleWindowId: win.id });
+  await setPetEvent('upset', 'idle', 60000);
   await playReminderSound();
 }
 
@@ -157,8 +166,11 @@ async function checkIdle() {
 
   if (state === 'active') {
     // Back at the keyboard: new reminder next time user is idle
-    if (idleReminded) await chrome.storage.local.set({ idleReminded: false });
-    return;
+    if (idleReminded){
+      await chrome.storage.local.set({ idleReminded: false });
+      await chrome.storage.local.remove('petEvent'); // no more disappoint
+    }
+      return;
   }
 
   if (state === 'idle' && !idleReminded) {
@@ -187,6 +199,7 @@ async function completeTask(taskId) {
     brainPoints: brainPoints + POINTS_PER_TASK,
     currentTaskId: currentTaskId === taskId ? null : currentTaskId
   });
+    await setPetEvent('celebrate', 'celebrate', 12000);
 }
 
 // Alarms.
@@ -202,7 +215,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (timer?.mode === 'focus') {
     const { brainPoints = 0 } = await chrome.storage.local.get('brainPoints');
     await chrome.storage.local.set({ brainPoints: brainPoints + POINTS_PER_FOCUS });
-    notify('Focus session complete!', `+${POINTS_PER_FOCUS} brain points. Time for a break.`);
+    await setPetEvent('celebrate', 'celebrate', 12000);
+    await notify('Focus session complete!', `+${POINTS_PER_FOCUS} brain points. Time for a break.`);
     await startTimer('break'); // startTimer turns the site blocker and idle checks off
   } else if (timer?.mode === 'break') {
     // Break is over: next focus session, same task.
@@ -238,7 +252,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
     }
     if (message.type === 'COMPLETE_TASK') await completeTask(message.taskId);
-    if (message.type === 'STOP') await stopTimer();
+    if (message.type === 'STOP') {
+      const { timer } = await chrome.storage.local.get('timer');
+      if (timer?.mode === 'focus') await setPetEvent('upset','quit', 15000); // quit early
+      await stopTimer();
+    }
     sendResponse({ ok: true });
   })();
   return true;

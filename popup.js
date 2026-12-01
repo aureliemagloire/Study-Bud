@@ -1,264 +1,365 @@
 // Popup: shows the timer and sends commands to the background worker.
 // The popup closes whenever the user clicks away, so it re-reads state from
 // chrome.storage every time it opens and just counts down to `endTime`.
+//rewrote for new layout
 
-document.addEventListener('DOMContentLoaded', function() {
-
-  const FOCUS_MINUTES = 25; 
-  // only used for the idle display; keep in sync with background.js
-
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = (id) => document.getElementById(id);
   const els = {
-    time: document.getElementById('time'),
-    mode: document.getElementById('mode-label'),
-    points: document.getElementById('points'),
-    start: document.getElementById('start'),
-    stop: document.getElementById('stop'),
-    fill: document.getElementById('bar-fill'),
-    skip: document.getElementById('skip'),
-
-    // todo list
-    todoInput: document.getElementById('todo-input'),
-    addBtn: document.getElementById('add-btn'),
-    todoList: document.getElementById('todo-list'),
-
-    // tasksss
-    currentTask: document.getElementById('current-task-name'),
-    startHint: document.getElementById('start-hint')
-
+    // timer card
+    time: $('time'), modeLabel: $('mode-label'), ring: $('ring-progress'),
+    start: $('start'), skip: $('skip'), stop: $('stop'), startHint: $('start-hint'),
+    taskName: $('current-task-name'),
+    // to-do
+    input: $('todo-input'), addBtn: $('add-btn'), list: $('todo-list'),
+    // pet card
+    petStage: $('pet-stage'), petPercent: $('pet-percent'), petBar: $('pet-bar'),
+    petProgress: $('pet-progress'), petSay: $('pet-say'), petBox: $('pet'),
+    meters: { love: $('meter-love'), fed: $('meter-fed'), fun: $('meter-fun') },
+    // buddy picker
+    selectBuddy: $('select-buddy'), buddyChip: $('buddy-chip'),
+    dialog: $('buddy-dialog'), buddyList: $('buddy-list'), buddyClose: $('buddy-close')
   };
 
-  let timer = { mode: 'idle', endTime: null, durationMs: 0 };
-  let tasks = [];
-  let currentTaskId = null;
-  let editingId = null;
-  let editDraft = '';
+  const RING_LENGTH = 2 * Math.PI * 101; // must match the circle radius in popup.html
 
-  function currentTask(){
-    return tasks.find((t)=> t.id === currentTaskId && !t.done) ?? null;
-  }
+  let state = {
+    timer: { mode: 'idle', endTime: null, durationMs: 0 },
+    durations: { focus: 25, break: 5 }, // background.js saves its real values here
+    tasks: [], currentTaskId: null, brainPoints: 0,
+    pet: null, buddyId: BUDDY_CONFIG.defaultBuddy,
+    idleReminded: false, petEvent: null
+  };
+  let editingId = null; // task being edited
+  let editDraft = '';   // text typed in the edit box (survives re-renders)
+  let lastPoints = null;
+  let lastSay = null;
+  let reaction = { until: 0, say: '' }; // short reaction after caring for the buddy, etc.
+
+  const pet = Buddy.mount(els.petBox);
+
+  // ---------- helpers ----------
+
+  const currentTask = () => state.tasks.find((t) => t.id === state.currentTaskId && !t.done) ?? null;
+  const focusLocked = () => state.timer.mode === 'focus';
 
   function formatTime(ms) {
-    const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-    const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-    const s = String(totalSeconds % 60).padStart(2, '0');
-    return `${m}:${s}`;
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   }
 
-  // timer 
+  // ---------- timer card ----------
+
+  function setRing(fraction) {
+    els.ring.style.strokeDashoffset = String(RING_LENGTH * (1 - Math.min(1, Math.max(0, fraction))));
+  }
 
   function renderTimer() {
-    const running = timer.mode !== 'idle' && timer.endTime;
+    const t = state.timer;
+    const running = t.mode !== 'idle' && t.endTime;
     const task = currentTask();
+    document.body.classList.toggle('break', t.mode === 'break');
 
-    document.body.classList.toggle('break', timer.mode === 'break');
-
-    els.currentTask.textContent = task ? task.text : 'No task selected';
-    els.currentTask.classList.toggle('is-empty', !task);
+    els.taskName.textContent = task ? task.text : 'No task selected.';
+    els.taskName.classList.toggle('is-empty', !task);
 
     if (!running) {
-      els.time.textContent = formatTime(FOCUS_MINUTES * 60 * 1000);
-      els.mode.textContent = 'Ready to focus';
-      els.fill.style.width = '0%';
+      const minutes = Number(state.durations.focus.toFixed(1));
+      els.time.textContent = formatTime(state.durations.focus * 60000);
+      els.modeLabel.textContent = `${minutes} min session`;
+      setRing(1); // full ring until a session starts
       els.start.hidden = false;
-      els.start.disabled = !task; // doesnt start without task being selected
+      els.start.disabled = !task; // can't start without a selected task
       els.startHint.hidden = !!task;
-      els.stop.hidden = true;
       els.skip.hidden = true;
+      els.stop.hidden = true;
       return;
     }
 
-    const remaining = timer.endTime - Date.now();
-    const elapsed = timer.durationMs - remaining;
-
+    const remaining = Math.max(0, t.endTime - Date.now());
     els.time.textContent = formatTime(remaining);
-    els.mode.textContent = timer.mode === 'focus' ? 'Focus time' : 'Break time';
-    
-    els.fill.style.width = `${Math.min(100, (elapsed / timer.durationMs) * 100)}%`;
-    
+    els.modeLabel.textContent = t.mode === 'focus' ? 'Focus time' : 'Break time';
+    setRing(remaining / t.durationMs); // the ring shrinks as time runs out
     els.start.hidden = true;
     els.startHint.hidden = true;
+    els.skip.hidden = t.mode !== 'break';
     els.stop.hidden = false;
-    els.skip.hidden = timer.mode !== 'break';
   }
 
   els.start.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'START_FOCUS' }));
-  els.stop.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'STOP' }));
   els.skip.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'SKIP_BREAK' }));
+  els.stop.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'STOP' }));
 
-  // to-dooo
-  function iconButton(src, alt, label, onClick, disabled = false) {
+  // ---------- pet card ----------
+
+  function renderPet() {
+    const buddy = Buddy.getBuddy(state.buddyId);
+    const info = Buddy.stageInfo(buddy, state.brainPoints);
+    const stats = Buddy.currentPet(state.pet);
+
+    let { mood, say } = Buddy.pickMood({
+      timerMode: state.timer.mode,
+      idleReminded: state.idleReminded,
+      pet: stats,
+      event: state.petEvent
+    });
+    if (Date.now() < reaction.until) { mood = 'happy'; say = reaction.say; }
+
+    pet.set({ buddy, stage: info.index, mood });
+
+    if (say !== lastSay) { // only pick new words when the situation changes
+      lastSay = say;
+      const text = Buddy.message(say);
+      els.petSay.textContent = text;
+      els.petSay.classList.toggle('pet-say--long', text.length > 8);
+    }
+
+    els.petStage.textContent = `Stage ${info.number}/${info.total} · ${info.name}`;
+    els.petPercent.textContent = `${info.percent}%`;
+    els.petBar.style.width = `${info.percent}%`;
+    els.petProgress.setAttribute('aria-valuenow', String(info.percent));
+    els.buddyChip.src = buddy.icon;
+
+    for (const [stat, bar] of Object.entries(els.meters)) {
+      bar.style.width = `${Math.round(stats[stat])}%`;
+      bar.classList.toggle('is-low', stats[stat] < BUDDY_CONFIG.care.lowThreshold);
+    }
+
+    const locked = BUDDY_CONFIG.care.onlyOutsideFocus && focusLocked();
+    document.querySelectorAll('.care').forEach((btn) => {
+      btn.disabled = locked;
+      btn.title = locked ? 'Care time is between focus sessions' : btn.getAttribute('aria-label');
+    });
+  }
+
+  // A short reaction: kind = love | feed | play | celebrate
+  function react(kind, say, ms = 3500) {
+    reaction = { until: Date.now() + ms, say };
+    pet.flash(kind, ms);
+    renderPet();
+    setTimeout(renderPet, ms + 50);
+  }
+
+  async function care(kind) {
+    if (BUDDY_CONFIG.care.onlyOutsideFocus && focusLocked()) return;
+    state.pet = Buddy.careGain(Buddy.currentPet(state.pet), kind);
+    await chrome.storage.local.set({ pet: state.pet });
+    react(kind, kind);
+  }
+  document.querySelectorAll('.care').forEach((btn) => {
+    btn.addEventListener('click', () => care(btn.dataset.care));
+  });
+
+  // ---------- to-do list ----------
+
+  const ICONS = {
+    edit: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14.5 6.5l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  function iconButton(name, label, onClick, disabled = false) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'icon-btn';
     btn.disabled = disabled;
     btn.setAttribute('aria-label', label);
- 
-    const img = document.createElement('img');
-    img.src = src;
-    img.alt = alt;
-    img.className = 'icon';
-    img.width = 20;
-    img.height = 20;
- 
-    btn.appendChild(img);
+    btn.innerHTML = ICONS[name]; // constant markup defined above, never user text
     btn.addEventListener('click', onClick);
     return btn;
   }
- 
+
   async function addTask() {
-    const text = els.todoInput.value.trim();
-    if (text === '') {
-      els.todoInput.focus();
-      return;
-    }
-    const task = { id: crypto.randomUUID(), text, done: false };
-    els.todoInput.value = '';
-    await chrome.storage.local.set({ tasks: [...tasks, task] });
+    const text = els.input.value.trim();
+    if (!text) { els.input.focus(); return; }
+    els.input.value = '';
+    await chrome.storage.local.set({
+      tasks: [...state.tasks, { id: crypto.randomUUID(), text, done: false }]
+    });
   }
- 
+
   async function deleteTask(task) {
-    const update = { tasks: tasks.filter((t) => t.id !== task.id) };
-    if (task.id === currentTaskId) update.currentTaskId = null;
+    const update = { tasks: state.tasks.filter((t) => t.id !== task.id) };
+    if (task.id === state.currentTaskId) update.currentTaskId = null;
     if (task.id === editingId) editingId = null;
     await chrome.storage.local.set(update);
   }
- 
+
   function startEdit(task) {
     editingId = task.id;
     editDraft = task.text;
-    renderTodos();
-    els.todoList.querySelector('.todo-edit-input')?.focus();
+    renderTodo();
+    els.list.querySelector('.task__edit')?.focus();
   }
- 
+
   function cancelEdit() {
     editingId = null;
-    renderTodos();
+    renderTodo();
   }
- 
+
   async function saveEdit(task) {
     const text = editDraft.trim();
-    if (text === '') return; // task text can't be empty
+    if (!text) return; // task text can't be empty
     editingId = null;
     await chrome.storage.local.set({
-      tasks: tasks.map((t) => (t.id === task.id ? { ...t, text } : t))
+      tasks: state.tasks.map((t) => (t.id === task.id ? { ...t, text } : t))
     });
   }
- 
+
   function buildEditRow(task) {
     const row = document.createElement('div');
-    row.className = 'todo-item';
- 
+    row.className = 'task';
     const input = document.createElement('input');
     input.type = 'text';
-    input.className = 'todo-edit-input';
+    input.className = 'task__edit';
     input.maxLength = 80;
     input.value = editDraft;
     input.setAttribute('aria-label', 'Edit task');
     input.addEventListener('input', () => { editDraft = input.value; });
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') saveEdit(task);
-      if (event.key === 'Escape') cancelEdit();
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEdit(task);
+      if (e.key === 'Escape') cancelEdit();
     });
- 
-    row.append(input, iconButton('icons/save.png', 'Save', 'Save changes', () => saveEdit(task)));
+    row.append(input, iconButton('check', 'Save changes', () => saveEdit(task)));
     return row;
   }
- 
-  function buildRow(task, focusLocked) {
-    if (task.id === editingId && !task.done) return buildEditRow(task);
- 
+
+  function buildRow(task) {
+    if (task.id === editingId) return buildEditRow(task);
+
     const row = document.createElement('div');
-    row.className = 'todo-item';
- 
-    if (task.done) {
-      row.classList.add('todo-item--done');
-      const text = document.createElement('span');
-      text.className = 'todo-text';
-      text.textContent = task.text;
-      row.append(text, iconButton('icons/delete.png', 'Delete', `Delete "${task.text}"`, () => deleteTask(task)));
-      return row;
-    }
- 
-    // Radio = "this is the task I'm working on right now"
-    const label = document.createElement('label');
-    label.className = 'todo-select';
- 
-    const radio = document.createElement('input');
-    radio.type = 'radio';
-    radio.name = 'current-task';
-    radio.checked = task.id === currentTaskId;
-    radio.disabled = focusLocked; // don't switch tasks mid-focus-session
-    radio.addEventListener('change', () => chrome.storage.local.set({ currentTaskId: task.id }));
- 
+    row.className = 'task';
     const text = document.createElement('span');
-    text.className = 'todo-text';
+    text.className = 'task__text';
     text.textContent = task.text;
- 
-    label.append(radio, text);
- 
-    const doneBtn = document.createElement('button');
-    doneBtn.type = 'button';
-    doneBtn.className = 'todo-done-btn';
-    doneBtn.textContent = 'Done';
-    doneBtn.setAttribute('aria-label', `Mark "${task.text}" as done`);
-    doneBtn.addEventListener('click', () =>
-      chrome.runtime.sendMessage({ type: 'COMPLETE_TASK', taskId: task.id })
-    );
- 
+
+    if (task.done) {
+      row.classList.add('task--done');
+      const box = document.createElement('span');
+      box.className = 'checkbox';
+      box.innerHTML = ICONS.check;
+      row.append(box, text);
+    } else {
+      // The circle means "this is the task I'm working on right now"
+      const label = document.createElement('label');
+      label.className = 'task__select';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'current-task';
+      radio.className = 'radio';
+      radio.checked = task.id === state.currentTaskId;
+      radio.disabled = focusLocked(); // don't switch tasks mid-focus-session
+      radio.addEventListener('change', () => chrome.storage.local.set({ currentTaskId: task.id }));
+      label.append(radio, text);
+
+      const done = document.createElement('button');
+      done.type = 'button';
+      done.className = 'pill';
+      done.textContent = 'Done';
+      done.setAttribute('aria-label', `Mark "${task.text}" as done`);
+      done.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'COMPLETE_TASK', taskId: task.id }));
+      row.append(label, done);
+    }
+
     row.append(
-      label,
-      doneBtn,
-      iconButton('icons/edit.png', 'Edit', `Edit "${task.text}"`, () => startEdit(task)),
-      iconButton('icons/delete.png', 'Delete', `Delete "${task.text}"`, () => deleteTask(task),
-        focusLocked && task.id === currentTaskId)
+      iconButton('edit', `Edit "${task.text}"`, () => startEdit(task)),
+      iconButton('trash', `Delete "${task.text}"`, () => deleteTask(task),
+        focusLocked() && task.id === state.currentTaskId)
     );
-    if (task.id === currentTaskId) row.classList.add('todo-item--current');
     return row;
   }
- 
-  function renderTodos() {
-    const focusLocked = timer.mode === 'focus';
-    const open = tasks.filter((t) => !t.done);
-    const done = tasks.filter((t) => t.done);
- 
-    // The task being edited may have been deleted or finished elsewhere
-    if (editingId && !open.some((t) => t.id === editingId)) editingId = null;
- 
-    els.todoList.replaceChildren(...[...open, ...done].map((t) => buildRow(t, focusLocked)));
+
+  function renderTodo() {
+    // the task being edited may have been deleted elsewhere
+    if (editingId && !state.tasks.some((t) => t.id === editingId)) editingId = null;
+    const open = state.tasks.filter((t) => !t.done);
+    const done = state.tasks.filter((t) => t.done);
+    els.list.replaceChildren(...[...open, ...done].map(buildRow));
   }
- 
+
   els.addBtn.addEventListener('click', addTask);
-  els.todoInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') addTask();
-  });
-  
-  // load saved data
+  els.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTask(); });
+
+  // ---------- select your buddy ----------
+
+  function openPicker() {
+    els.buddyList.replaceChildren(...BUDDY_CONFIG.buddies.map((b) => {
+      const info = Buddy.stageInfo(b, state.brainPoints);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'buddy-option';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(b.id === state.buddyId));
+      const img = document.createElement('img');
+      img.src = Buddy.spriteFor(b, 'happy', info.index);
+      img.alt = '';
+      const name = document.createElement('span');
+      name.textContent = b.name;
+      const small = document.createElement('small');
+      small.textContent = info.name;
+      btn.append(img, name, small);
+      btn.addEventListener('click', async () => {
+        await chrome.storage.local.set({ buddy: b.id });
+        els.dialog.close();
+      });
+      return btn;
+    }));
+    els.dialog.showModal();
+  }
+  els.selectBuddy.addEventListener('click', openPicker);
+  els.buddyClose.addEventListener('click', () => els.dialog.close());
+
+  // ---------- load + live updates ----------
 
   async function loadState() {
-    try {
-      const data = await chrome.storage.local.get(['timer', 'brainPoints', 'tasks', 'currentTaskId']);
-      
-      timer = data.timer ?? timer;
+    const d = await chrome.storage.local.get([
+      'timer', 'durations', 'brainPoints', 'tasks', 'currentTaskId',
+      'pet', 'buddy', 'idleReminded', 'petEvent'
+    ]);
+    const before = lastPoints;
+    state = {
+      timer: d.timer ?? state.timer,
+      durations: d.durations ?? state.durations,
+      tasks: Array.isArray(d.tasks) ? d.tasks : [],
+      currentTaskId: d.currentTaskId ?? null,
+      brainPoints: d.brainPoints ?? 0,
+      pet: d.pet ?? null,
+      buddyId: d.buddy ?? BUDDY_CONFIG.defaultBuddy,
+      idleReminded: !!d.idleReminded,
+      petEvent: d.petEvent ?? null
+    };
+    lastPoints = state.brainPoints;
 
-      tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    // growing into the next stage while the popup is open
+    if (before !== null && state.brainPoints > before) {
+      const buddy = Buddy.getBuddy(state.buddyId);
+      if (Buddy.stageInfo(buddy, state.brainPoints).index > Buddy.stageInfo(buddy, before).index) {
+        react('celebrate', 'grew', 5000);
+      }
+    }
 
-      currentTaskId = data.currentTaskId ?? null;
-
-      els.points.textContent = data.brainPoints ?? 0;
-
-      renderTimer()
-      renderTodos();
-    } catch (error){
-    console.error('error loading daved data: ', error);
+    renderTimer();
+    renderPet();
+    renderTodo();
   }
-}
 
-  // Update instantly when the background changes state
+  // Update instantly when the background (or this popup) changes storage
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local')  loadState();
+    if (area !== 'local') return;
+    if (changes.petEvent?.newValue?.kind === 'celebrate') {
+      reaction = { until: 0, say: '' }; // a celebration beats any care reaction still showing
+      pet.flash('celebrate', 4000);
+    }
+    loadState();
   });
 
-    loadState();
-    setInterval(renderTimer, 250);
-  
+  loadState().then(() => {
+    // opened while a celebration is still going on
+    const ev = state.petEvent;
+    if (ev && ev.kind === 'celebrate' && ev.until > Date.now()) {
+      pet.flash('celebrate', Math.min(4000, ev.until - Date.now()));
+    }
   });
+  setInterval(renderTimer, 250);
+  setInterval(renderPet, 5000); // meters drop slowly; moods and reactions expire
+});

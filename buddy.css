@@ -1,0 +1,72 @@
+/*the buddy picture and its animations. Editto change how each mood moves. */
+
+.buddy { position: relative; width: 100%; height: 100%; }
+.buddy__stage { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.buddy__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.buddy[data-mood="sleepy"] .buddy__stage { animation: buddy-breathe 3.8s ease-in-out infinite; }
+.buddy[data-mood="happy"] .buddy__stage { animation: buddy-bob 1.8s ease-in-out infinite; }
+.buddy[data-mood="upset"] .buddy__stage { animation: buddy-sway 2.8s ease-in-out infinite; }
+
+.buddy[data-fx="celebrate"] .buddy__stage { animation: buddy-jump 0.6s ease-in-out infinite; }
+.buddy[data-fx="love"] .buddy__stage { animation: buddy-pulse 0.7s ease-in-out 3; }
+.buddy[data-fx="feed"] .buddy__stage { animation: buddy-munch 0.3s ease-in-out 6; }
+.buddy[data-fx="play"] .buddy__stage { animation: buddy-hop 0.5s ease-in-out 4; }
+
+/* floating hearts, apples, confetti */
+.buddy__fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.buddy__particle {
+  position: absolute;
+  bottom: 35%;
+  font-size: 22px;
+  opacity: 0;
+  animation: buddy-float 1.5s ease-out forwards;
+}
+
+@keyframes buddy-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 1.03); }
+}
+@keyframes buddy-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-3%) rotate(1.2deg); }
+}
+@keyframes buddy-sway {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(1.5deg) translateY(1%); }
+}
+@keyframes buddy-jump {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
+  50% { transform: translateY(-9%) scale(0.97, 1.04) rotate(2deg); }
+}
+@keyframes buddy-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+@keyframes buddy-munch {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.05, 0.95); }
+}
+@keyframes buddy-hop {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-8%) rotate(-3deg); }
+  70% { transform: translateY(-3%) rotate(3deg); }
+}
+@keyframes buddy-float {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), -120px) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buddy__stage { animation: none !important; }
+  .buddy__particle { animation-duration: 0.01s !important; }
+}

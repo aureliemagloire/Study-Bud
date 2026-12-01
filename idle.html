@@ -8,14 +8,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="idle.css" />
+        <link rel="stylesheet" href="buddy.css" />
   </head>
   <body>
-    <main>
-      <img src="catpic.png" alt="Your study buddy" class="avatar" />
-      <h1>LOCK IN</h1>
-      <p id="task-line" class="task" hidden>Let's get back to working on <strong id="task"></strong></p>
-      <button id="back" type="button">Locking back in!</button>
+    <span class="pin" aria-hidden="true"></span>
+      <div id="pet" class="pet"></div>
+      <h1>We're still studying!</h1>
+      <p id="task-line" class="task" hidden>Working on: <strong id="task"></strong></p>
+      <button id="back" type="button">I’M BACK!</button>
     </main>
+    <script src="buddy-config.js"></script>
+    <script src="buddy.js"></script>
     <script src="idle.js"></script>
   </body>
 </html>

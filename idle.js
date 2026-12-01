@@ -2,9 +2,13 @@
 // closes when "locking back in" is pressed or the focus session ends.
 
 async function init() {
-  const { tasks = [], currentTaskId = null } =
-    await chrome.storage.local.get(['tasks', 'currentTaskId']);
-  const task = tasks.find((t) => t.id === currentTaskId && !t.done);
+  const data = await chrome.storage.local.get(['tasks', 'currentTaskId', 'brainPoints', 'buddy']);
+
+  const buddy = Buddy.getBuddy(data.buddy);
+  const stage = Buddy.stageInfo(buddy, data.brainPoints ?? 0).index;
+  Buddy.mount(document.getElementById('pet')).set({ buddy, stage, mood: 'upset' });
+
+  const task = (data.tasks ?? []).find((t) => t.id === data.currentTaskId && !t.done);
   if (task) {
     document.getElementById('task').textContent = task.text;
     document.getElementById('task-line').hidden = false;
