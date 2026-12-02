@@ -17,12 +17,21 @@
      <div id="home" class="board">
       <!-- Logo and buddy selection -->
        <header class="topbar">
-        <h1 class="note note--logo">StudyBud</h1>
-        <button id="select-buddy" type="button" class="note note--buddy">
-          <img id="buddy-chip" class="note__icon" src="buddies/cat/icon.png" alt="" width="26" height="26" />
-          <span>Select your buddy</span>
-        </button>
-      </header>
+        <h1 class="note note--logo">StudyBudy</h1>
+        <div class="topbar__right">
+          <button id="open-settings" type="button" class="note note--gear" aria-label="Settings" title="Settings">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+                      d="M10.3 3h3.4l.5 2.4 1.7.7 2.1-1.3 2.4 2.4-1.3 2.1.7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.3 2.1-2.4 2.4-2.1-1.3-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2.1 1.3-2.4-2.4 1.3-2.1-.7-1.7L3 13.7v-3.4l2.4-.5.7-1.7-1.3-2.1 2.4-2.4 2.1 1.3 1.7-.7z" />
+                <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+            <button id="select-buddy" type="button" class="note note--buddy">
+              <img id="buddy-chip" class="note__icon" src="buddies/cat/icon.png" alt="" width="26" height="26" />
+              <span>Select your buddy</span>
+            </button>
+          </div>
+        </header>
 
       <div class="row">
         <!-- Pet card -->
@@ -184,6 +193,37 @@
         <p id="note-status" class="hint" aria-live="polite"></p>
       </div>
     </section>
+
+    <!-- Settings -->
+         <dialog id="settings-dialog" class="buddy-dialog settings-dialog" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+
+      <div class="setting">
+        <div class="setting__text">
+          <label for="set-idle" class="setting__name">Idle reminders</label>
+          <!-- <p class="setting__help">Your buddy nudges you if you stop typing or moving the mouse during a focus session.</p> -->
+        </div>
+        <input id="set-idle" class="switch" type="checkbox" role="switch" />
+      </div>
+
+      <div class="setting">
+        <div class="setting__text">
+          <label for="set-sound" class="setting__name">Sound</label>
+          <!-- <p class="setting__help">The reminder chime and notification sounds.</p> -->
+        </div>
+        <input id="set-sound" class="switch" type="checkbox" role="switch" />
+      </div>
+
+      <div class="setting">
+        <div class="setting__text">
+          <span class="setting__name">Reset</span>
+          <p id="reset-help" class="setting__help">Deletes progress. Keeps tasks.</p>
+        </div>
+        <button id="reset-progress" type="button" class="btn-outline btn-outline--small btn-outline--danger">Reset</button>
+      </div>
+
+      <button id="settings-close" type="button" class="btn-outline btn-outline--small">Close</button>
+    </dialog>
 
     <!-- Select your buddy -->
      <dialog id="buddy-dialog" class="buddy-dialog" aria-labelledby="buddy-dialog-title">

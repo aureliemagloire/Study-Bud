@@ -5,6 +5,12 @@
 
 importScripts('buddy-config.js');
 
+const DEFAULT_SETTINGS = { idleDetection: true, sound: true };
+async function getSettings() {
+  const { settings } = await chrome.storage.local.get('settings');
+  return { ...DEFAULT_SETTINGS, ...settings };
+}
+
 const ALARM_NAME = 'pomodoro';
 const IDLE_ALARM = 'idle-check';
 const POINTS_PER_FOCUS = 10; // when a focus sesh is completed
@@ -159,6 +165,15 @@ async function checkIdle() {
 
   if (timer?.mode !== 'focus') {
     await chrome.alarms.clear(IDLE_ALARM);
+    return;
+  }
+
+  // Idle switch is off in settings
+  if (!(await getSettings()).idleDetection) {
+    if (idleReminded) {
+      await chrome.storage.local.set({ idleReminded: false });
+      await chrome.storage.local.remove('petEvent');
+    }
     return;
   }
 

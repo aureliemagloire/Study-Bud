@@ -4,6 +4,8 @@
 //rewrote for new layout
 
 document.addEventListener('DOMContentLoaded', () => {
+  const DEFAULT_SETTINGS = { idleDetection: true, sound: true};
+
   const $ = (id) => document.getElementById(id);
   const els = {
     // timer card
@@ -18,7 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
     meters: { love: $('meter-love'), fed: $('meter-fed'), fun: $('meter-fun') },
     // buddy picker
     selectBuddy: $('select-buddy'), buddyChip: $('buddy-chip'),
-    dialog: $('buddy-dialog'), buddyList: $('buddy-list'), buddyClose: $('buddy-close')
+    dialog: $('buddy-dialog'), buddyList: $('buddy-list'), buddyClose: $('buddy-close'),
+    // settings
+    openSettings: $('open-settings'), settingsDialog: $('settings-dialog'), settingsClose: $('settings-close'),
+    setIdle: $('set-idle'), setSound: $('set-sound'), resetBtn: $('reset-progress'), resetHelp: $('reset-help')
   };
 
   const RING_LENGTH = 2 * Math.PI * 101; // must match the circle radius in popup.html
@@ -28,7 +33,8 @@ document.addEventListener('DOMContentLoaded', () => {
     durations: { focus: 25, break: 5 }, // background.js saves its real values here
     tasks: [], currentTaskId: null, brainPoints: 0,
     pet: null, buddyId: BUDDY_CONFIG.defaultBuddy,
-    idleReminded: false, petEvent: null
+    idleReminded: false, petEvent: null,
+    settings: { ...DEFAULT_SETTINGS }
   };
   let editingId = null; // task being edited
   let editDraft = '';   // text typed in the edit box (survives re-renders)
@@ -308,6 +314,51 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   els.selectBuddy.addEventListener('click', openPicker);
   els.buddyClose.addEventListener('click', () => els.dialog.close());
+
+  // settingss! background.js reads same val
+  // Saved as chrome.storage.local "settings"; background.js reads the same value.
+
+  async function saveSetting(patch) {
+    state.settings = { ...state.settings, ...patch };
+    await chrome.storage.local.set({ settings: state.settings });
+    if (patch.idleDetection === false) {
+      // switching reminders off also clears a reminder that is showing right now
+      await chrome.storage.local.set({ idleReminded: false });
+      if (state.petEvent?.say === 'idle') await chrome.storage.local.remove('petEvent');
+    }
+  }
+
+  els.setIdle.addEventListener('change', () => saveSetting({ idleDetection: els.setIdle.checked }));
+  els.setSound.addEventListener('change', () => {
+    saveSetting({ sound: els.setSound.checked });
+    if (els.setSound.checked) new Audio('sounds/reminder.wav').play().catch(() => {}); // preview the chime
+  });
+
+  // Reset needs two taps so it can't happen by accident
+  let resetTimer = null;
+  const RESET_TEXT = 'Deletes progress. Keeps tasks.';
+  function disarmReset() {
+    clearTimeout(resetTimer);
+    delete els.resetBtn.dataset.armed;
+    els.resetBtn.textContent = 'Reset';
+    els.resetHelp.textContent = RESET_TEXT;
+  }
+  els.resetBtn.addEventListener('click', async () => {
+    if (els.resetBtn.dataset.armed !== 'yes') {
+      els.resetBtn.dataset.armed = 'yes';
+      els.resetBtn.textContent = 'Sure?';
+      els.resetHelp.textContent = `This sets your ${state.brainPoints.toLocaleString()} brain points back to 0. Tap Sure? to confirm.`;
+      resetTimer = setTimeout(disarmReset, 4000);
+      return;
+    }
+    disarmReset();
+    await chrome.storage.local.set({ brainPoints: 0 });
+    await chrome.storage.local.remove('petEvent');
+  });
+
+  els.openSettings.addEventListener('click', () => els.settingsDialog.showModal());
+  els.settingsClose.addEventListener('click', () => els.settingsDialog.close());
+  els.settingsDialog.addEventListener('close', disarmReset);
 
   // ---------- load + live updates ----------
 
