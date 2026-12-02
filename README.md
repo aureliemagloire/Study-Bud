@@ -5,14 +5,14 @@
 
 **Study Pal** is a gamified productivity Chrome extension designed to help students maintain focus, manage tasks, and reduce digital distractions. By integrating essential productivity tools with a rewarding digital pet system, this extension transforms mundane study sessions into engaging experiences.
 
-The core innovation is the Avatar System: every time you complete a Pomodoro session or finish a task, your digital companion earns Brain Points. You can then feed, pet, and play with your avatar through mini-games, creating a positive feedback loop that encourages consistent focus habits.
+The core innovation is the Buddy System: every time you complete a Pomodoro session or finish a task, your digital companion earns Brain Points. You can then feed, pet, and play with your buddy through mini-games, creating a positive feedback loop that encourages consistent focus habits.
 
 ---
 
 ## 🌟 Features
 
 ### ⏱️ Pomodoro Timer 
-- Customizable study and break intervals with notifications
+- 25 minute study and 5 minute break intervals with notifications
 - Encourages deep work and healthy breaks
 
 ### ✅ Todo List 
@@ -26,6 +26,14 @@ The core innovation is the Avatar System: every time you complete a Pomodoro ses
 ### 🚫 Site Blocker 
 - Block distracting sites
 - Helps maintain concentration
+
+### Dictionary and Thesaurus
+- Highlight words to look them up without leaving your tab
+
+### Calculator
+- Solve quick math problems
+
+
 
 ---
 
@@ -74,5 +82,7 @@ cd study-pal
 - Click Load unpacked and select the extension's directory
 - The extension should now be available in your Chrome toolbar
 ---
-## 🔮 Future 
-- Gamification! Stay tuned
+## 🔮 Future Features
+- More buddies to select from
+- Mini-games to play with your buddy
+- Stay tuned!

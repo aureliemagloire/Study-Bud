@@ -16,9 +16,9 @@ const BUDDY_CONFIG = {
       // Growth stages
       stages: [
         { name: 'Baby Cat', at: 0 },
-        { name: 'Little Cat', at: 100 },
-        { name: 'Study Cat', at: 300 },
-        { name: 'Scholar Cat', at: 600 }
+        { name: 'Little Cat', at: 20 },
+        { name: 'Study Cat', at: 30 },
+        { name: 'Scholar Cat', at: 40 }
       ],
 
       // One picture per stage
@@ -35,13 +35,13 @@ const BUDDY_CONFIG = {
     sleepy: 'Zzz...',
     focus: ['You’ve got this!', 'Keep going!', 'Focus time!'],
     break: ['Break time!', 'Take a breather.'],
-    idle: ['Hey… where did you go?', 'Psst… back to studying!'],
+    idle: ['Thought you left', 'Come back to study'],
     quit: ['...', 'Quitting early?'],
     hungry: ['I could use some care…', 'Feed me? Play with me?'],
     celebrate: ['Yay!', 'Great job!', 'You did it!'],
-    grew: ['I grew up!', 'Im getting smarter', 'Adding wrinkles to my brain'],
-    love: ['Purr…', 'Thanks for the kisses! Mwah', '*blushes*', 'Big kiss!'],
-    feed: ['Yum!', 'Tasty', 'Thanks I needed that'],
+    grew: ['Im getting smarter', 'Adding wrinkles to my brain'],
+    love: ['Purrr', 'Mwah', 'Big kiss!'],
+    feed: ['Yum!', 'Thanks I needed that'],
     play: ['Wheee!', 'So fun', 'Yipee!']
   },
 
