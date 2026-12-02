@@ -233,8 +233,9 @@ body.break .ring__progress { stroke: #e1cd73; }
   color: var(--navy);
   font-variant-numeric: tabular-nums;
 }
-.ring__label { margin-top: 6px; font-family: var(--hand); font-size: 17px; color: #e8c280; }
-
+.ring__label { 
+  display: nonw !important;
+}
 .timer-actions { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
 .btn-outline {
   min-width: 150px;

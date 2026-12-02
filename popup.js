@@ -65,8 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!running) {
       const minutes = Number(state.durations.focus.toFixed(1));
-      els.time.textContent = formatTime(state.durations.focus * 60000);
-      els.modeLabel.textContent = `${minutes} min session`;
+      els.time.textContent = "25:00";
+      // els.modeLabel.textContent = `${minutes} min session`;
       setRing(1); // full ring until a session starts
       els.start.hidden = false;
       els.start.disabled = !task; // can't start without a selected task
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const remaining = Math.max(0, t.endTime - Date.now());
     els.time.textContent = formatTime(remaining);
-    els.modeLabel.textContent = t.mode === 'focus' ? 'Focus time' : 'Break time';
+    // els.modeLabel.textContent = t.mode === 'focus' ? 'Focus time' : 'Break time';
     setRing(remaining / t.durationMs); // the ring shrinks as time runs out
     els.start.hidden = true;
     els.startHint.hidden = true;
@@ -349,6 +349,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (changes.petEvent?.newValue?.kind === 'celebrate') {
       reaction = { until: 0, say: '' }; // a celebration beats any care reaction still showing
       pet.flash('celebrate', 4000);
+      //celebration sound
+      const audio = new Audio(chrome.runtime.getURL('celebration.wav'));
+      audio.play().catch((err) => console.log('Audio playback prevented:', err));
     }
     loadState();
   });
